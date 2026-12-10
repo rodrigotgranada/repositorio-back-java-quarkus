@@ -53,7 +53,6 @@ public record UpsertProfileRequest(
         @Size(max = 500)
         String resumePdfUrl,
 
-        @Valid
-        List<ProfileStackItemDto> stacks
+        List<@Valid ProfileStackItemDto> stacks
 ) {
 }

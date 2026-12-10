@@ -59,7 +59,6 @@ public record UpsertProjectRequest(
 
         List<@NotBlank(message = "Tag cannot be blank") @Size(max = 60) String> tags,
 
-        @Valid
-        List<ProjectMediaDto> gallery
+        List<@Valid ProjectMediaDto> gallery
 ) {
 }

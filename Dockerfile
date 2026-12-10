@@ -1,23 +1,20 @@
-FROM maven:3.9.9-eclipse-temurin-21 AS build
+FROM maven:3.9.9-eclipse-temurin-21-alpine AS build
 WORKDIR /workspace
 
 COPY pom.xml ./
-RUN mvn dependency:go-offline -B
-
 COPY src ./src
-RUN mvn package -DskipTests -B
+RUN mvn package -Dmaven.test.skip=true -B
 
-FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.24
-ENV LANGUAGE='en_US:en'
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
 
-COPY --from=build --chown=185 /workspace/target/quarkus-app/lib/ /deployments/lib/
-COPY --from=build --chown=185 /workspace/target/quarkus-app/*.jar /deployments/
-COPY --from=build --chown=185 /workspace/target/quarkus-app/app/ /deployments/app/
-COPY --from=build --chown=185 /workspace/target/quarkus-app/quarkus/ /deployments/quarkus/
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+COPY --from=build --chown=appuser:appgroup /workspace/target/quarkus-app/lib/ /app/lib/
+COPY --from=build --chown=appuser:appgroup /workspace/target/quarkus-app/*.jar /app/
+COPY --from=build --chown=appuser:appgroup /workspace/target/quarkus-app/app/ /app/app/
+COPY --from=build --chown=appuser:appgroup /workspace/target/quarkus-app/quarkus/ /app/quarkus/
 
+USER appuser
 EXPOSE 8080
-USER 185
-ENV JAVA_OPTS_APPEND="-Dquarkus.http.host=0.0.0.0 -Djava.util.logging.manager=org.jboss.logmanager.LogManager -XX:MaxRAMPercentage=75.0"
-ENV JAVA_APP_JAR="/deployments/quarkus-run.jar"
 
-ENTRYPOINT [ "/opt/jboss/container/java/run/run-java.sh" ]
+ENTRYPOINT ["java", "-XX:+UseSerialGC", "-Xms64m", "-Xmx256m", "-Dquarkus.http.host=0.0.0.0", "-Djava.util.logging.manager=org.jboss.logmanager.LogManager", "-jar", "/app/quarkus-run.jar"]
