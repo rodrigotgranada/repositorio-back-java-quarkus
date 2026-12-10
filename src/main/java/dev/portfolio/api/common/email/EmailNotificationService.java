@@ -1,5 +1,7 @@
 package dev.portfolio.api.common.email;
 
+import dev.portfolio.api.common.config.RuntimeSettings;
+import dev.portfolio.api.common.config.RuntimeSettingsProvider;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -13,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Servico de notificacao por e-mail via Resend com tolerancia a falhas.
+ * Servico de notificacao por e-mail via Resend com configuracao dinamica e tolerancia a falhas.
  */
 @ApplicationScoped
 public class EmailNotificationService {
@@ -24,36 +26,31 @@ public class EmailNotificationService {
     @RestClient
     ResendRestClient resendClient;
 
-    @ConfigProperty(name = "portfolio.email.enabled", defaultValue = "false")
-    boolean emailEnabled;
+    @Inject
+    RuntimeSettingsProvider settingsProvider;
 
     @ConfigProperty(name = "portfolio.email.resend.api-key")
     Optional<String> resendApiKey;
-
-    @ConfigProperty(name = "portfolio.email.from", defaultValue = "Portfolio <onboarding@resend.dev>")
-    String fromEmail;
-
-    @ConfigProperty(name = "portfolio.email.to")
-    Optional<String> destinationEmail;
 
     @Timeout(5000)
     @Retry(maxRetries = 2, delay = 1000)
     @Fallback(fallbackMethod = "onEmailFallback")
     public EmailDeliveryStatus sendContactNotification(ContactEmailPayload payload) {
-        if (!emailEnabled) {
+        RuntimeSettings settings = settingsProvider.current();
+        if (!settings.emailEnabled()) {
             LOG.infof("Email delivery disabled; skipping notification for contactId=%s", payload.contactId());
             return EmailDeliveryStatus.SKIPPED;
         }
 
         String apiKey = resendApiKey.filter(s -> !s.isBlank()).orElse("");
-        String to = destinationEmail.filter(s -> !s.isBlank()).orElse("");
+        String to = settings.emailTo() != null ? settings.emailTo().trim() : "";
         if (apiKey.isBlank() || to.isBlank()) {
             LOG.warnf("Resend API key or destination email not configured; skipping contactId=%s", payload.contactId());
             return EmailDeliveryStatus.SKIPPED;
         }
 
         ResendRestClient.ResendEmailRequest request = new ResendRestClient.ResendEmailRequest(
-                fromEmail,
+                settings.emailFrom(),
                 List.of(to),
                 "[Portfolio] " + payload.subject(),
                 buildHtmlBody(payload),

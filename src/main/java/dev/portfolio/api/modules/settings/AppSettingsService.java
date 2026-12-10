@@ -1,0 +1,46 @@
+package dev.portfolio.api.modules.settings;
+
+import dev.portfolio.api.common.config.RuntimeSettings;
+import dev.portfolio.api.common.config.RuntimeSettingsProvider;
+import dev.portfolio.api.common.exception.NotFoundException;
+import dev.portfolio.api.modules.settings.dto.AppSettingsResponse;
+import dev.portfolio.api.modules.settings.dto.UpdateAppSettingsRequest;
+import io.quarkus.cache.CacheInvalidateAll;
+import io.quarkus.cache.CacheResult;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+
+/**
+ * Regras de negocio e cache em memoria das configuracoes operacionais.
+ */
+@ApplicationScoped
+public class AppSettingsService implements RuntimeSettingsProvider {
+
+    @Inject
+    AppSettingsRepository repository;
+
+    @Inject
+    AppSettingsMapper mapper;
+
+    @CacheResult(cacheName = "app-settings")
+    public AppSettingsResponse getSettings() {
+        AppSettings entity = repository.findSingleton()
+                .orElseThrow(() -> new NotFoundException("Application settings not initialized."));
+        return mapper.toResponse(entity);
+    }
+
+    @Override
+    public RuntimeSettings current() {
+        return mapper.toRuntime(getSettings());
+    }
+
+    @Transactional
+    @CacheInvalidateAll(cacheName = "app-settings")
+    public AppSettingsResponse updateSettings(UpdateAppSettingsRequest request) {
+        AppSettings entity = repository.findSingleton()
+                .orElseThrow(() -> new NotFoundException("Application settings not initialized."));
+        mapper.applyRequest(entity, request);
+        return mapper.toResponse(entity);
+    }
+}
