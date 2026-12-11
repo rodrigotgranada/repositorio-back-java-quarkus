@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.startsWith;
 
 @QuarkusTest
 class MediaResourceTest {
@@ -33,7 +32,7 @@ class MediaResourceTest {
                 .then()
                 .statusCode(200)
                 .body("contentType", equalTo("image/png"))
-                .body("url", startsWith("/public/media/"))
+                .body("url", equalTo("/public/media/architecture.png"))
                 .extract()
                 .path("url");
 
@@ -42,7 +41,16 @@ class MediaResourceTest {
                 .get(url)
                 .then()
                 .statusCode(200)
-                .contentType("image/png");
+                .contentType("image/png")
+                .header("Content-Disposition", equalTo("inline; filename=\"architecture.png\""));
+
+        given()
+                .queryParam("download", true)
+                .when()
+                .get(url)
+                .then()
+                .statusCode(200)
+                .header("Content-Disposition", equalTo("attachment; filename=\"architecture.png\""));
     }
 
     @Test

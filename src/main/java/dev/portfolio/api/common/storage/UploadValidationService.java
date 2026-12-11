@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -51,8 +52,36 @@ public class UploadValidationService {
             throw new BusinessRuleException("File binary signature does not match declared content type.");
         }
 
-        String safeFileName = UUID.randomUUID() + expectedExt;
+        String safeFileName = buildSafeFileName(originalFileName, expectedExt);
         return new MediaUploadCommand(filePath, safeFileName, normalizedMime, size);
+    }
+
+    private String buildSafeFileName(String originalFileName, String expectedExt) {
+        if (originalFileName == null || originalFileName.isBlank()) {
+            return UUID.randomUUID() + expectedExt;
+        }
+        String fileOnly = originalFileName.trim();
+        int slash = Math.max(fileOnly.lastIndexOf('/'), fileOnly.lastIndexOf('\\'));
+        if (slash >= 0) {
+            fileOnly = fileOnly.substring(slash + 1);
+        }
+        int dot = fileOnly.lastIndexOf('.');
+        String rawBase = dot > 0 ? fileOnly.substring(0, dot) : fileOnly;
+
+        String ascii = Normalizer.normalize(rawBase, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
+        String sanitized = ascii
+                .replaceAll("[^a-zA-Z0-9._-]+", "-")
+                .replaceAll("-{2,}", "-")
+                .replaceAll("^[.-]+|[.-]+$", "");
+
+        if (sanitized.isBlank() || "blob".equalsIgnoreCase(sanitized) || sanitized.contains("..")) {
+            return UUID.randomUUID() + expectedExt;
+        }
+        if (sanitized.length() > 80) {
+            sanitized = sanitized.substring(0, 80);
+        }
+        return sanitized + expectedExt;
     }
 
     private String normalizeMime(String contentType) {

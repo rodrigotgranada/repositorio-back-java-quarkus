@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
 @ApplicationScoped
 public class HybridStorageService implements StorageService {
 
-    private static final Pattern SAFE_FILE_NAME = Pattern.compile("^[a-zA-Z0-9-]+\\.(jpg|png|webp|pdf)$");
+    private static final Pattern SAFE_FILE_NAME = Pattern.compile("^[a-zA-Z0-9._-]+\\.(jpg|png|webp|pdf)$");
 
     @ConfigProperty(name = "portfolio.storage.local-dir", defaultValue = "uploads")
     String localDir;
@@ -56,7 +56,7 @@ public class HybridStorageService implements StorageService {
 
     @Override
     public Optional<LocalMediaFile> loadLocal(String safeFileName) {
-        if (safeFileName == null || !SAFE_FILE_NAME.matcher(safeFileName).matches()) {
+        if (safeFileName == null || safeFileName.contains("..") || !SAFE_FILE_NAME.matcher(safeFileName).matches()) {
             return Optional.empty();
         }
         Path root = Path.of(localDir).toAbsolutePath().normalize();

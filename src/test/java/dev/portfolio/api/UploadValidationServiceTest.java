@@ -11,7 +11,6 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UploadValidationServiceTest {
 
@@ -37,13 +36,13 @@ class UploadValidationServiceTest {
         Path pngFile = tempDir.resolve("sample.png");
         Files.write(pngFile, new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A});
         MediaUploadCommand pngCmd = service.validateAndPrepare(pngFile, "sample.png", "image/png", 8);
-        assertTrue(pngCmd.targetFileName().endsWith(".png"));
+        assertEquals("sample.png", pngCmd.targetFileName());
         assertEquals("image/png", pngCmd.contentType());
 
-        Path pdfFile = tempDir.resolve("cv.pdf");
+        Path pdfFile = tempDir.resolve("RodrigoGranadaIn.pdf");
         Files.write(pdfFile, "%PDF-1.7\n...".getBytes());
-        MediaUploadCommand pdfCmd = service.validateAndPrepare(pdfFile, "cv.pdf", "application/pdf", 12);
-        assertTrue(pdfCmd.targetFileName().endsWith(".pdf"));
+        MediaUploadCommand pdfCmd = service.validateAndPrepare(pdfFile, "RodrigoGranadaIn.pdf", "application/pdf", 12);
+        assertEquals("RodrigoGranadaIn.pdf", pdfCmd.targetFileName());
     }
 
     @Test
