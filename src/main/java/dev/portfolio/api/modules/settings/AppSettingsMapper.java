@@ -29,6 +29,7 @@ public class AppSettingsMapper {
                 entity.isAboutEnabled(),
                 entity.isExperiencesEnabled(),
                 entity.isContactEnabled(),
+                entity.isAdminLinkEnabled(),
                 entity.getUpdatedAt()
         );
     }
@@ -38,7 +39,8 @@ public class AppSettingsMapper {
                 dto.projectsEnabled(),
                 dto.aboutEnabled(),
                 dto.experiencesEnabled(),
-                dto.contactEnabled()
+                dto.contactEnabled(),
+                dto.adminLinkEnabled()
         );
     }
 
@@ -54,7 +56,8 @@ public class AppSettingsMapper {
                 dto.projectsEnabled(),
                 dto.aboutEnabled(),
                 dto.experiencesEnabled(),
-                dto.contactEnabled()
+                dto.contactEnabled(),
+                dto.adminLinkEnabled()
         );
     }
 
@@ -70,7 +73,8 @@ public class AppSettingsMapper {
                 request.projectsEnabled() != null ? request.projectsEnabled() : entity.isProjectsEnabled(),
                 request.aboutEnabled() != null ? request.aboutEnabled() : entity.isAboutEnabled(),
                 request.experiencesEnabled() != null ? request.experiencesEnabled() : entity.isExperiencesEnabled(),
-                request.contactEnabled() != null ? request.contactEnabled() : entity.isContactEnabled()
+                request.contactEnabled() != null ? request.contactEnabled() : entity.isContactEnabled(),
+                request.adminLinkEnabled() != null ? request.adminLinkEnabled() : entity.isAdminLinkEnabled()
         );
     }
 }

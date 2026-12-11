@@ -14,6 +14,7 @@ public record RuntimeSettings(
         boolean projectsEnabled,
         boolean aboutEnabled,
         boolean experiencesEnabled,
-        boolean contactEnabled
+        boolean contactEnabled,
+        boolean adminLinkEnabled
 ) {
 }

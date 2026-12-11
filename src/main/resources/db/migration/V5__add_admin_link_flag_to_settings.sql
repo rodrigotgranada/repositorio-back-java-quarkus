@@ -1,0 +1,2 @@
+ALTER TABLE app_settings
+    ADD COLUMN IF NOT EXISTS admin_link_enabled BOOLEAN NOT NULL DEFAULT TRUE;

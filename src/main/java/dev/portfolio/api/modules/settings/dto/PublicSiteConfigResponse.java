@@ -7,6 +7,7 @@ public record PublicSiteConfigResponse(
         boolean projectsEnabled,
         boolean aboutEnabled,
         boolean experiencesEnabled,
-        boolean contactEnabled
+        boolean contactEnabled,
+        boolean adminLinkEnabled
 ) {
 }

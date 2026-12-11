@@ -19,6 +19,7 @@ public record AppSettingsResponse(
         boolean aboutEnabled,
         boolean experiencesEnabled,
         boolean contactEnabled,
+        boolean adminLinkEnabled,
         Instant updatedAt
 ) {
 }

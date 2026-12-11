@@ -54,6 +54,9 @@ public class AppSettings {
     @Column(name = "contact_enabled", nullable = false)
     private boolean contactEnabled = true;
 
+    @Column(name = "admin_link_enabled", nullable = false)
+    private boolean adminLinkEnabled = true;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -83,6 +86,7 @@ public class AppSettings {
                 true,
                 true,
                 true,
+                true,
                 true
         );
         return settings;
@@ -99,7 +103,8 @@ public class AppSettings {
             boolean projectsEnabled,
             boolean aboutEnabled,
             boolean experiencesEnabled,
-            boolean contactEnabled
+            boolean contactEnabled,
+            boolean adminLinkEnabled
     ) {
         this.emailEnabled = emailEnabled;
         this.emailFrom = emailFrom;
@@ -112,6 +117,7 @@ public class AppSettings {
         this.aboutEnabled = aboutEnabled;
         this.experiencesEnabled = experiencesEnabled;
         this.contactEnabled = contactEnabled;
+        this.adminLinkEnabled = adminLinkEnabled;
     }
 
     @PrePersist
@@ -135,5 +141,6 @@ public class AppSettings {
     public boolean isAboutEnabled() { return aboutEnabled; }
     public boolean isExperiencesEnabled() { return experiencesEnabled; }
     public boolean isContactEnabled() { return contactEnabled; }
+    public boolean isAdminLinkEnabled() { return adminLinkEnabled; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

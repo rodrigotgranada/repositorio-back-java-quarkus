@@ -48,6 +48,7 @@ class HybridStorageFirebaseTest {
                 true,
                 true,
                 true,
+                true,
                 true
         );
 

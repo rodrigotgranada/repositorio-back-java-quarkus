@@ -31,7 +31,8 @@ class AdminSettingsResourceTest {
                 .body("projectsEnabled", equalTo(true))
                 .body("aboutEnabled", equalTo(true))
                 .body("experiencesEnabled", equalTo(true))
-                .body("contactEnabled", equalTo(true));
+                .body("contactEnabled", equalTo(true))
+                .body("adminLinkEnabled", equalTo(true));
 
         given()
                 .header("Authorization", "Bearer " + token)
@@ -60,7 +61,8 @@ class AdminSettingsResourceTest {
                               "projectsEnabled": false,
                               "aboutEnabled": false,
                               "experiencesEnabled": false,
-                              "contactEnabled": false
+                              "contactEnabled": false,
+                              "adminLinkEnabled": false
                             }
                             """)
                     .when()
@@ -68,11 +70,13 @@ class AdminSettingsResourceTest {
                     .then()
                     .statusCode(200)
                     .body("projectsEnabled", equalTo(false))
-                    .body("contactEnabled", equalTo(false));
+                    .body("contactEnabled", equalTo(false))
+                    .body("adminLinkEnabled", equalTo(false));
 
             given().when().get("/public/site-config").then().statusCode(200)
                     .body("projectsEnabled", equalTo(false))
-                    .body("aboutEnabled", equalTo(false));
+                    .body("aboutEnabled", equalTo(false))
+                    .body("adminLinkEnabled", equalTo(false));
 
             given().when().get("/public/projects").then().statusCode(404);
             given().when().get("/public/projects/any-slug").then().statusCode(404);
@@ -97,7 +101,8 @@ class AdminSettingsResourceTest {
                               "projectsEnabled": true,
                               "aboutEnabled": true,
                               "experiencesEnabled": true,
-                              "contactEnabled": true
+                              "contactEnabled": true,
+                              "adminLinkEnabled": true
                             }
                             """)
                     .when()

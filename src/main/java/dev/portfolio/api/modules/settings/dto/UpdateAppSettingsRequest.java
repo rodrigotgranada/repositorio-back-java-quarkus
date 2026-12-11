@@ -40,6 +40,8 @@ public record UpdateAppSettingsRequest(
 
         Boolean experiencesEnabled,
 
-        Boolean contactEnabled
+        Boolean contactEnabled,
+
+        Boolean adminLinkEnabled
 ) {
 }

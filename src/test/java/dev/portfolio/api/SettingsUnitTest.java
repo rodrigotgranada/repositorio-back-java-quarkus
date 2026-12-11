@@ -35,7 +35,8 @@ class SettingsUnitTest {
                 false,
                 true,
                 false,
-                true
+                true,
+                false
         ));
 
         var response = mapper.toResponse(entity);
@@ -49,10 +50,12 @@ class SettingsUnitTest {
         assertTrue(response.aboutEnabled());
         assertFalse(response.experiencesEnabled());
         assertTrue(response.contactEnabled());
+        assertFalse(response.adminLinkEnabled());
 
         var publicConfig = mapper.toPublicConfig(response);
         assertFalse(publicConfig.projectsEnabled());
         assertTrue(publicConfig.aboutEnabled());
+        assertFalse(publicConfig.adminLinkEnabled());
 
         var runtime = mapper.toRuntime(response);
         assertFalse(runtime.firebaseBucket().isBlank());

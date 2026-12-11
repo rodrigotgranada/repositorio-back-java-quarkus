@@ -40,6 +40,7 @@ class StartupIntegrationsLoggerTest {
                 true,
                 true,
                 true,
+                true,
                 true
         );
         RuntimeSettingsProvider settingsProvider = () -> settings;
@@ -66,6 +67,7 @@ class StartupIntegrationsLoggerTest {
                 null,
                 "portfolio",
                 "/public/media",
+                true,
                 true,
                 true,
                 true,

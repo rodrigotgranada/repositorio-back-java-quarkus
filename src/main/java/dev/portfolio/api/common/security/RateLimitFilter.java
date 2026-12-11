@@ -49,7 +49,7 @@ public class RateLimitFilter implements ContainerRequestFilter {
         }
 
         String path = normalizePath(requestContext.getUriInfo().getPath());
-        if (!"/auth/login".equals(path) && !"/public/contact".equals(path)) {
+        if (!"/auth/login".equals(path) && !"/auth/google".equals(path) && !"/public/contact".equals(path)) {
             return;
         }
 

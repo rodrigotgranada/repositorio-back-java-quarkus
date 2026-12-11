@@ -1,10 +1,17 @@
 package dev.portfolio.api;
 
+import dev.portfolio.api.modules.auth.GooglePublicKeyProvider;
+import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.smallrye.jwt.build.Jwt;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -13,12 +20,25 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.Mockito.when;
 
 @QuarkusTest
 class AuthResourceTest {
 
     private static final String TEST_ADMIN_EMAIL = "admin@portfolio.test";
     private static final String TEST_ADMIN_PASSWORD = "TestAdmin@123";
+    private static final String FIREBASE_TEST_PROJECT = "test-portfolio-firebase";
+    private static KeyPair googleKeyPair;
+
+    @InjectMock
+    GooglePublicKeyProvider googlePublicKeyProvider;
+
+    @BeforeAll
+    static void generateGoogleKeys() throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        googleKeyPair = generator.generateKeyPair();
+    }
 
     @Test
     void shouldLoginAndAccessProtectedAdminMeEndpoint() {
@@ -53,6 +73,69 @@ class AuthResourceTest {
                 .body("email", equalTo(TEST_ADMIN_EMAIL))
                 .body("role", equalTo("ADMIN"))
                 .body("passwordHash", nullValue());
+    }
+
+    @Test
+    void shouldAuthenticateAllowlistedGoogleEmailsAndRejectOthers() throws Exception {
+        when(googlePublicKeyProvider.loadPublicKeys()).thenReturn(Map.of("kid-google-1", googleKeyPair.getPublic()));
+        long now = Instant.now().getEpochSecond();
+
+        String allowedToken = FirebaseIdTokenVerifierTest.signToken(
+                "kid-google-1",
+                FIREBASE_TEST_PROJECT,
+                "https://securetoken.google.com/" + FIREBASE_TEST_PROJECT,
+                "google-uid-1",
+                "rodrigotgranada@gmail.com",
+                true,
+                now - 10,
+                now + 300,
+                googleKeyPair.getPrivate()
+        );
+
+        String adminJwt = given()
+                .contentType("application/json")
+                .body("""
+                        {"idToken": "%s"}
+                        """.formatted(allowedToken))
+                .when()
+                .post("/auth/google")
+                .then()
+                .statusCode(200)
+                .body("accessToken", notNullValue())
+                .body("user.email", equalTo("rodrigotgranada@gmail.com"))
+                .body("user.role", equalTo("ADMIN"))
+                .extract()
+                .path("accessToken");
+
+        given()
+                .header("Authorization", "Bearer " + adminJwt)
+                .when()
+                .get("/admin/me")
+                .then()
+                .statusCode(200)
+                .body("email", equalTo("rodrigotgranada@gmail.com"));
+
+        String unauthorizedGoogleToken = FirebaseIdTokenVerifierTest.signToken(
+                "kid-google-1",
+                FIREBASE_TEST_PROJECT,
+                "https://securetoken.google.com/" + FIREBASE_TEST_PROJECT,
+                "google-uid-2",
+                "intruso@gmail.com",
+                true,
+                now - 10,
+                now + 300,
+                googleKeyPair.getPrivate()
+        );
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {"idToken": "%s"}
+                        """.formatted(unauthorizedGoogleToken))
+                .when()
+                .post("/auth/google")
+                .then()
+                .statusCode(403);
     }
 
     @Test
