@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Configuracoes operacionais persistidas no PostgreSQL e editaveis via painel admin.
+ * Configuracoes operacionais e ativacao de modulos persistidas no PostgreSQL.
  */
 @Entity
 @Table(name = "app_settings")
@@ -42,6 +42,18 @@ public class AppSettings {
     @Column(name = "storage_public_base_url", nullable = false, length = 255)
     private String storagePublicBaseUrl;
 
+    @Column(name = "projects_enabled", nullable = false)
+    private boolean projectsEnabled = true;
+
+    @Column(name = "about_enabled", nullable = false)
+    private boolean aboutEnabled = true;
+
+    @Column(name = "experiences_enabled", nullable = false)
+    private boolean experiencesEnabled = true;
+
+    @Column(name = "contact_enabled", nullable = false)
+    private boolean contactEnabled = true;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -67,7 +79,11 @@ public class AppSettings {
                 storageProvider,
                 firebaseBucket,
                 firebaseFolder,
-                storagePublicBaseUrl
+                storagePublicBaseUrl,
+                true,
+                true,
+                true,
+                true
         );
         return settings;
     }
@@ -79,7 +95,11 @@ public class AppSettings {
             String storageProvider,
             String firebaseBucket,
             String firebaseFolder,
-            String storagePublicBaseUrl
+            String storagePublicBaseUrl,
+            boolean projectsEnabled,
+            boolean aboutEnabled,
+            boolean experiencesEnabled,
+            boolean contactEnabled
     ) {
         this.emailEnabled = emailEnabled;
         this.emailFrom = emailFrom;
@@ -88,6 +108,10 @@ public class AppSettings {
         this.firebaseBucket = firebaseBucket;
         this.firebaseFolder = firebaseFolder;
         this.storagePublicBaseUrl = storagePublicBaseUrl;
+        this.projectsEnabled = projectsEnabled;
+        this.aboutEnabled = aboutEnabled;
+        this.experiencesEnabled = experiencesEnabled;
+        this.contactEnabled = contactEnabled;
     }
 
     @PrePersist
@@ -107,5 +131,9 @@ public class AppSettings {
     public String getFirebaseBucket() { return firebaseBucket; }
     public String getFirebaseFolder() { return firebaseFolder; }
     public String getStoragePublicBaseUrl() { return storagePublicBaseUrl; }
+    public boolean isProjectsEnabled() { return projectsEnabled; }
+    public boolean isAboutEnabled() { return aboutEnabled; }
+    public boolean isExperiencesEnabled() { return experiencesEnabled; }
+    public boolean isContactEnabled() { return contactEnabled; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

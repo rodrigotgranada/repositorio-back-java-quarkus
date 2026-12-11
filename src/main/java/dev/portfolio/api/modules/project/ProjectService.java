@@ -1,5 +1,6 @@
 package dev.portfolio.api.modules.project;
 
+import dev.portfolio.api.common.config.RuntimeSettingsProvider;
 import dev.portfolio.api.common.exception.BusinessRuleException;
 import dev.portfolio.api.common.exception.NotFoundException;
 import dev.portfolio.api.common.util.SlugUtils;
@@ -36,8 +37,14 @@ public class ProjectService {
     @Inject
     ProjectMapper mapper;
 
+    @Inject
+    RuntimeSettingsProvider settingsProvider;
+
     @CacheResult(cacheName = "public-projects")
     public List<ProjectSummaryResponse> listPublic(String tagFilter) {
+        if (!settingsProvider.current().projectsEnabled()) {
+            throw new NotFoundException("Projects module is currently disabled.");
+        }
         List<Project> projects = projectRepository.findPublishedOrdered();
         List<ProjectSummaryResponse> summaries = mapSummariesWithoutNPlusOne(projects);
 
@@ -53,6 +60,9 @@ public class ProjectService {
 
     @CacheResult(cacheName = "public-case-study")
     public ProjectDetailResponse getPublicBySlug(String slug) {
+        if (!settingsProvider.current().projectsEnabled()) {
+            throw new NotFoundException("Projects module is currently disabled.");
+        }
         Project project = projectRepository.findPublishedBySlug(slug)
                 .orElseThrow(() -> new NotFoundException("Project case study not found."));
         return loadDetail(project);

@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Payload de atualizacao de configuracoes operacionais via /admin/settings.
+ * Payload de atualizacao de configuracoes operacionais e modulos ativos via /admin/settings.
  */
 public record UpdateAppSettingsRequest(
         boolean emailEnabled,
@@ -32,6 +32,14 @@ public record UpdateAppSettingsRequest(
 
         @NotBlank(message = "Storage public base URL is required")
         @Size(max = 255)
-        String storagePublicBaseUrl
+        String storagePublicBaseUrl,
+
+        Boolean projectsEnabled,
+
+        Boolean aboutEnabled,
+
+        Boolean experiencesEnabled,
+
+        Boolean contactEnabled
 ) {
 }

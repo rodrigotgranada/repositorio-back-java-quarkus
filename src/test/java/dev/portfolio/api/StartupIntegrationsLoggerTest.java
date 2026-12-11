@@ -36,7 +36,11 @@ class StartupIntegrationsLoggerTest {
                 "firebase",
                 "rodrigo-granada.appspot.com",
                 "portfolio",
-                "/public/media"
+                "/public/media",
+                true,
+                true,
+                true,
+                true
         );
         RuntimeSettingsProvider settingsProvider = () -> settings;
 
@@ -61,7 +65,11 @@ class StartupIntegrationsLoggerTest {
                 "local",
                 null,
                 "portfolio",
-                "/public/media"
+                "/public/media",
+                true,
+                true,
+                true,
+                true
         );
 
         StartupIntegrationsLogger logger = buildLogger(ds, () -> settings, tokenProvider, Optional.empty());

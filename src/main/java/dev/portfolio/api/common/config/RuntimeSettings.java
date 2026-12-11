@@ -1,7 +1,7 @@
 package dev.portfolio.api.common.config;
 
 /**
- * Configuracoes operacionais carregadas do banco de dados em tempo de execucao.
+ * Configuracoes operacionais e flags de modulos carregadas do banco em tempo de execucao.
  */
 public record RuntimeSettings(
         boolean emailEnabled,
@@ -10,6 +10,10 @@ public record RuntimeSettings(
         String storageProvider,
         String firebaseBucket,
         String firebaseFolder,
-        String storagePublicBaseUrl
+        String storagePublicBaseUrl,
+        boolean projectsEnabled,
+        boolean aboutEnabled,
+        boolean experiencesEnabled,
+        boolean contactEnabled
 ) {
 }

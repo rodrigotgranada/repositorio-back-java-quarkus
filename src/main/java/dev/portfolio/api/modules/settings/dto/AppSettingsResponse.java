@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Visao das configuracoes operacionais gerenciadas pelo painel admin.
+ * Visao completa das configuracoes operacionais gerenciadas pelo painel admin.
  */
 public record AppSettingsResponse(
         UUID id,
@@ -15,6 +15,10 @@ public record AppSettingsResponse(
         String firebaseBucket,
         String firebaseFolder,
         String storagePublicBaseUrl,
+        boolean projectsEnabled,
+        boolean aboutEnabled,
+        boolean experiencesEnabled,
+        boolean contactEnabled,
         Instant updatedAt
 ) {
 }

@@ -31,7 +31,11 @@ class SettingsUnitTest {
                 "firebase",
                 "  my-bucket.appspot.com  ",
                 "  assets  ",
-                " /public/media "
+                " /public/media ",
+                false,
+                true,
+                false,
+                true
         ));
 
         var response = mapper.toResponse(entity);
@@ -41,9 +45,18 @@ class SettingsUnitTest {
         assertEquals("firebase", response.storageProvider());
         assertEquals("my-bucket.appspot.com", response.firebaseBucket());
         assertEquals("assets", response.firebaseFolder());
+        assertFalse(response.projectsEnabled());
+        assertTrue(response.aboutEnabled());
+        assertFalse(response.experiencesEnabled());
+        assertTrue(response.contactEnabled());
+
+        var publicConfig = mapper.toPublicConfig(response);
+        assertFalse(publicConfig.projectsEnabled());
+        assertTrue(publicConfig.aboutEnabled());
 
         var runtime = mapper.toRuntime(response);
         assertFalse(runtime.firebaseBucket().isBlank());
         assertEquals("firebase", runtime.storageProvider());
+        assertFalse(runtime.projectsEnabled());
     }
 }

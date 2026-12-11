@@ -1,7 +1,9 @@
 package dev.portfolio.api.modules.contact;
 
+import dev.portfolio.api.common.config.RuntimeSettingsProvider;
 import dev.portfolio.api.common.email.EmailDeliveryStatus;
 import dev.portfolio.api.common.email.EmailNotificationService;
+import dev.portfolio.api.common.exception.NotFoundException;
 import dev.portfolio.api.common.util.DateTimeUtils;
 import dev.portfolio.api.common.util.PageResponse;
 import dev.portfolio.api.common.util.TextSanitizer;
@@ -34,7 +36,13 @@ public class ContactService {
     @Inject
     EmailNotificationService emailNotificationService;
 
+    @Inject
+    RuntimeSettingsProvider settingsProvider;
+
     public ContactSubmittedResponse submitContact(SubmitContactRequest request) {
+        if (!settingsProvider.current().contactEnabled()) {
+            throw new NotFoundException("Contact module is currently disabled.");
+        }
         if (TextSanitizer.trimToNull(request.website()) != null) {
             return new ContactSubmittedResponse(null, "FILTERED", DateTimeUtils.nowUtc());
         }

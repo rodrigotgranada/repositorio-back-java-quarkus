@@ -4,6 +4,7 @@ import dev.portfolio.api.common.config.RuntimeSettings;
 import dev.portfolio.api.common.config.RuntimeSettingsProvider;
 import dev.portfolio.api.common.exception.NotFoundException;
 import dev.portfolio.api.modules.settings.dto.AppSettingsResponse;
+import dev.portfolio.api.modules.settings.dto.PublicSiteConfigResponse;
 import dev.portfolio.api.modules.settings.dto.UpdateAppSettingsRequest;
 import io.quarkus.cache.CacheInvalidateAll;
 import io.quarkus.cache.CacheResult;
@@ -12,7 +13,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 /**
- * Regras de negocio e cache em memoria das configuracoes operacionais.
+ * Regras de negocio e cache em memoria das configuracoes operacionais e modulos ativos.
  */
 @ApplicationScoped
 public class AppSettingsService implements RuntimeSettingsProvider {
@@ -30,6 +31,11 @@ public class AppSettingsService implements RuntimeSettingsProvider {
         return mapper.toResponse(entity);
     }
 
+    @CacheResult(cacheName = "public-site-config")
+    public PublicSiteConfigResponse getPublicSiteConfig() {
+        return mapper.toPublicConfig(getSettings());
+    }
+
     @Override
     public RuntimeSettings current() {
         return mapper.toRuntime(getSettings());
@@ -37,6 +43,10 @@ public class AppSettingsService implements RuntimeSettingsProvider {
 
     @Transactional
     @CacheInvalidateAll(cacheName = "app-settings")
+    @CacheInvalidateAll(cacheName = "public-site-config")
+    @CacheInvalidateAll(cacheName = "public-projects")
+    @CacheInvalidateAll(cacheName = "public-case-study")
+    @CacheInvalidateAll(cacheName = "public-experiences")
     public AppSettingsResponse updateSettings(UpdateAppSettingsRequest request) {
         AppSettings entity = repository.findSingleton()
                 .orElseThrow(() -> new NotFoundException("Application settings not initialized."));

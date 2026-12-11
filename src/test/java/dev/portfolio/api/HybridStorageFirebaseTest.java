@@ -44,7 +44,11 @@ class HybridStorageFirebaseTest {
                 "firebase",
                 "rodrigo-granada.appspot.com",
                 "portfolio",
-                "/public/media"
+                "/public/media",
+                true,
+                true,
+                true,
+                true
         );
 
         FirebaseStorageRestClient restClient = mock(FirebaseStorageRestClient.class);

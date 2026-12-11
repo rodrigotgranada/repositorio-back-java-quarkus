@@ -1,5 +1,6 @@
 package dev.portfolio.api.modules.experience;
 
+import dev.portfolio.api.common.config.RuntimeSettingsProvider;
 import dev.portfolio.api.common.exception.BusinessRuleException;
 import dev.portfolio.api.common.exception.NotFoundException;
 import dev.portfolio.api.common.util.DateTimeUtils;
@@ -26,8 +27,14 @@ public class ExperienceService {
     @Inject
     ExperienceMapper mapper;
 
+    @Inject
+    RuntimeSettingsProvider settingsProvider;
+
     @CacheResult(cacheName = "public-experiences")
     public List<ExperienceResponse> listPublic() {
+        if (!settingsProvider.current().experiencesEnabled()) {
+            throw new NotFoundException("Experiences module is currently disabled.");
+        }
         return repository.findAllActiveOrdered().stream()
                 .map(mapper::toResponse)
                 .toList();

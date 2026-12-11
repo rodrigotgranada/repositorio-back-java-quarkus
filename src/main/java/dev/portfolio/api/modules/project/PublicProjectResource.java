@@ -15,6 +15,7 @@ import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Endpoints publicos para listagem de projetos e leitura de estudos de caso.
@@ -31,7 +32,8 @@ public class PublicProjectResource {
     @PermitAll
     @Operation(summary = "Lista projetos publicados com filtro opcional por tecnologia")
     public List<ProjectSummaryResponse> list(@QueryParam("tag") String tag) {
-        return projectService.listPublic(TextSanitizer.trimToNull(tag));
+        String cleanTag = TextSanitizer.trimToNull(tag);
+        return projectService.listPublic(cleanTag == null ? "" : cleanTag.toLowerCase(Locale.ROOT));
     }
 
     @GET
