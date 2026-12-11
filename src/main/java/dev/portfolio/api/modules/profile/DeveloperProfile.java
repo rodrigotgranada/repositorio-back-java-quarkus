@@ -60,6 +60,12 @@ public class DeveloperProfile {
     @Column(name = "whatsapp_url", length = 255)
     private String whatsappUrl;
 
+    @Column(name = "instagram_url", length = 255)
+    private String instagramUrl;
+
+    @Column(name = "twitter_url", length = 255)
+    private String twitterUrl;
+
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
 
@@ -105,12 +111,16 @@ public class DeveloperProfile {
             String githubUrl,
             String linkedinUrl,
             String whatsappUrl,
+            String instagramUrl,
+            String twitterUrl,
             String avatarUrl,
             String resumePdfUrl
     ) {
         this.githubUrl = githubUrl;
         this.linkedinUrl = linkedinUrl;
         this.whatsappUrl = whatsappUrl;
+        this.instagramUrl = instagramUrl;
+        this.twitterUrl = twitterUrl;
         this.avatarUrl = avatarUrl;
         this.resumePdfUrl = resumePdfUrl;
     }
@@ -142,6 +152,8 @@ public class DeveloperProfile {
     public String getGithubUrl() { return githubUrl; }
     public String getLinkedinUrl() { return linkedinUrl; }
     public String getWhatsappUrl() { return whatsappUrl; }
+    public String getInstagramUrl() { return instagramUrl; }
+    public String getTwitterUrl() { return twitterUrl; }
     public String getAvatarUrl() { return avatarUrl; }
     public String getResumePdfUrl() { return resumePdfUrl; }
     public Instant getUpdatedAt() { return updatedAt; }

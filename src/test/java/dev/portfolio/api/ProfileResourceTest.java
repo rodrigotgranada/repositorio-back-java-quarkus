@@ -40,6 +40,9 @@ class ProfileResourceTest {
                           "contactEmail": "rafael@portfolio.dev",
                           "githubUrl": "https://github.com/rafael",
                           "linkedinUrl": "https://linkedin.com/in/rafael",
+                          "whatsappUrl": "https://wa.me/5553999999999",
+                          "instagramUrl": "https://instagram.com/rafael",
+                          "twitterUrl": "https://x.com/rafael",
                           "avatarUrl": "/public/media/avatar.png",
                           "resumePdfUrl": "/public/media/cv.pdf",
                           "stacks": [
@@ -62,6 +65,8 @@ class ProfileResourceTest {
                 .then()
                 .statusCode(200)
                 .body("fullName", equalTo("Rafael Tavares"))
+                .body("instagramUrl", equalTo("https://instagram.com/rafael"))
+                .body("twitterUrl", equalTo("https://x.com/rafael"))
                 .body("stacks", hasSize(2));
 
         // Atualiza novamente para validar invalidação do cache publico

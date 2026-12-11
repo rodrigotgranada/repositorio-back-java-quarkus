@@ -47,6 +47,12 @@ public record UpsertProfileRequest(
         @Size(max = 255)
         String whatsappUrl,
 
+        @Size(max = 255)
+        String instagramUrl,
+
+        @Size(max = 255)
+        String twitterUrl,
+
         @Size(max = 500)
         String avatarUrl,
 

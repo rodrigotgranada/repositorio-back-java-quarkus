@@ -39,6 +39,7 @@ class MappersUnitTest {
                 "Rafael", "Java Engineer", "Pitch", "Bio", "Pelotas, RS",
                 AvailabilityStatus.OPEN_TO_WORK, "RAFAEL@DEV.COM",
                 "https://github.com/rafael", null, null,
+                "https://instagram.com/rafael", "https://x.com/rafael",
                 "/public/media/avatar.png", "/public/media/cv.pdf",
                 List.of(new ProfileStackItemDto("Backend", "Quarkus", 0))
         );
@@ -46,12 +47,14 @@ class MappersUnitTest {
         mapper.applyRequest(entity, request);
         var response = mapper.toResponse(entity);
         assertEquals("rafael@dev.com", response.contactEmail());
+        assertEquals("https://instagram.com/rafael", response.instagramUrl());
+        assertEquals("https://x.com/rafael", response.twitterUrl());
         assertEquals(1, response.stacks().size());
 
         UpsertProfileRequest badRequest = new UpsertProfileRequest(
                 "Rafael", "Java", "Pitch", "Bio", null,
                 AvailabilityStatus.OPEN_TO_WORK, "rafael@dev.com",
-                null, null, null, "blob:http://localhost/123", null, List.of()
+                null, null, null, null, null, "blob:http://localhost/123", null, List.of()
         );
         assertThrows(BusinessRuleException.class, () -> mapper.applyRequest(entity, badRequest));
     }

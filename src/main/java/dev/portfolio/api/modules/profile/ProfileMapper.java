@@ -31,6 +31,8 @@ public class ProfileMapper {
                 entity.getGithubUrl(),
                 entity.getLinkedinUrl(),
                 entity.getWhatsappUrl(),
+                entity.getInstagramUrl(),
+                entity.getTwitterUrl(),
                 entity.getAvatarUrl(),
                 entity.getResumePdfUrl(),
                 stackDtos,
@@ -53,6 +55,8 @@ public class ProfileMapper {
                 TextSanitizer.trimToNull(request.githubUrl()),
                 TextSanitizer.trimToNull(request.linkedinUrl()),
                 TextSanitizer.trimToNull(request.whatsappUrl()),
+                TextSanitizer.trimToNull(request.instagramUrl()),
+                TextSanitizer.trimToNull(request.twitterUrl()),
                 TextSanitizer.sanitizeMediaUrl(request.avatarUrl(), "avatarUrl"),
                 TextSanitizer.sanitizeMediaUrl(request.resumePdfUrl(), "resumePdfUrl")
         );

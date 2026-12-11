@@ -21,6 +21,8 @@ public record ProfileResponse(
         String githubUrl,
         String linkedinUrl,
         String whatsappUrl,
+        String instagramUrl,
+        String twitterUrl,
         String avatarUrl,
         String resumePdfUrl,
         List<ProfileStackItemDto> stacks,
