@@ -29,8 +29,8 @@ public class HybridStorageService implements StorageService {
     @ConfigProperty(name = "portfolio.storage.local-dir", defaultValue = "uploads")
     String localDir;
 
-    @ConfigProperty(name = "portfolio.storage.firebase.access-token")
-    Optional<String> firebaseAccessToken;
+    @Inject
+    FirebaseAccessTokenProvider tokenProvider;
 
     @Inject
     RuntimeSettingsProvider settingsProvider;
@@ -88,8 +88,7 @@ public class HybridStorageService implements StorageService {
                 .map(String::trim)
                 .filter(s -> !s.isBlank())
                 .orElseThrow(() -> new BusinessRuleException("Firebase storage bucket is not configured."));
-        String token = firebaseAccessToken.filter(s -> !s.isBlank())
-                .orElseThrow(() -> new BusinessRuleException("Firebase storage access token is not configured."));
+        String token = tokenProvider.getAccessToken();
 
         byte[] payload = readAllBytes(command.tempFilePath());
         String objectName = settings.firebaseFolder() + "/" + command.targetFileName();
@@ -103,11 +102,26 @@ public class HybridStorageService implements StorageService {
                 payload
         );
 
-        String encodedName = URLEncoder.encode(response.name(), StandardCharsets.UTF_8);
-        String downloadUrl = "https://firebasestorage.googleapis.com/v0/b/"
-                + bucket + "/o/" + encodedName + "?alt=media&token=" + response.downloadTokens();
-
+        String downloadUrl = buildFirebaseDownloadUrl(bucket, objectName, response);
         return new StoredMedia(downloadUrl, command.targetFileName(), command.contentType(), command.sizeBytes());
+    }
+
+    private String buildFirebaseDownloadUrl(
+            String bucket,
+            String fallbackName,
+            FirebaseStorageRestClient.FirebaseUploadResponse response
+    ) {
+        String objectName = response != null && response.name() != null ? response.name() : fallbackName;
+        String encodedName = URLEncoder.encode(objectName, StandardCharsets.UTF_8);
+        String baseUrl = "https://firebasestorage.googleapis.com/v0/b/" + bucket + "/o/" + encodedName + "?alt=media";
+
+        String rawTokens = response != null ? response.downloadTokens() : null;
+        if (rawTokens == null || rawTokens.isBlank()) {
+            return baseUrl;
+        }
+        int commaIdx = rawTokens.indexOf(',');
+        String firstToken = (commaIdx > 0 ? rawTokens.substring(0, commaIdx) : rawTokens).trim();
+        return baseUrl + "&token=" + firstToken;
     }
 
     private byte[] readAllBytes(Path filePath) {

@@ -39,6 +39,8 @@ nb-configuration.xml
 # Local environment
 .env
 uploads/
+*firebase-adminsdk*.json
+firebase-service-account.json
 
 # Plugin directory
 /.quarkus/cli/plugins/
