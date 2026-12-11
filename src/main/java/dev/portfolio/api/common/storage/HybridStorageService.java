@@ -8,6 +8,7 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +17,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
@@ -90,38 +92,54 @@ public class HybridStorageService implements StorageService {
                 .orElseThrow(() -> new BusinessRuleException("Firebase storage bucket is not configured."));
         String token = tokenProvider.getAccessToken();
 
-        byte[] payload = readAllBytes(command.tempFilePath());
+        byte[] fileBytes = readAllBytes(command.tempFilePath());
         String objectName = settings.firebaseFolder() + "/" + command.targetFileName();
+        String downloadToken = UUID.randomUUID().toString();
+        String boundary = "portfolio-" + UUID.randomUUID();
+        byte[] multipartBody = buildMultipartRelatedBody(boundary, objectName, command.contentType(), downloadToken, fileBytes);
 
-        FirebaseStorageRestClient.FirebaseUploadResponse response = firebaseClient.uploadObject(
+        FirebaseStorageRestClient.GcsUploadResponse response = firebaseClient.uploadMultipart(
                 bucket,
-                "media",
-                objectName,
+                "multipart",
                 "Bearer " + token,
-                command.contentType(),
-                payload
+                "multipart/related; boundary=" + boundary,
+                multipartBody
         );
 
-        String downloadUrl = buildFirebaseDownloadUrl(bucket, objectName, response);
+        String savedName = response != null && response.name() != null ? response.name() : objectName;
+        String encodedName = URLEncoder.encode(savedName, StandardCharsets.UTF_8);
+        String downloadUrl = "https://firebasestorage.googleapis.com/v0/b/"
+                + bucket + "/o/" + encodedName + "?alt=media&token=" + downloadToken;
+
         return new StoredMedia(downloadUrl, command.targetFileName(), command.contentType(), command.sizeBytes());
     }
 
-    private String buildFirebaseDownloadUrl(
-            String bucket,
-            String fallbackName,
-            FirebaseStorageRestClient.FirebaseUploadResponse response
+    private byte[] buildMultipartRelatedBody(
+            String boundary,
+            String objectName,
+            String contentType,
+            String downloadToken,
+            byte[] fileBytes
     ) {
-        String objectName = response != null && response.name() != null ? response.name() : fallbackName;
-        String encodedName = URLEncoder.encode(objectName, StandardCharsets.UTF_8);
-        String baseUrl = "https://firebasestorage.googleapis.com/v0/b/" + bucket + "/o/" + encodedName + "?alt=media";
+        String metadataJson = "{\"name\":\"" + escapeJson(objectName)
+                + "\",\"metadata\":{\"firebaseStorageDownloadTokens\":\"" + downloadToken + "\"}}";
 
-        String rawTokens = response != null ? response.downloadTokens() : null;
-        if (rawTokens == null || rawTokens.isBlank()) {
-            return baseUrl;
-        }
-        int commaIdx = rawTokens.indexOf(',');
-        String firstToken = (commaIdx > 0 ? rawTokens.substring(0, commaIdx) : rawTokens).trim();
-        return baseUrl + "&token=" + firstToken;
+        String head = "--" + boundary + "\r\n"
+                + "Content-Type: application/json; charset=UTF-8\r\n\r\n"
+                + metadataJson + "\r\n"
+                + "--" + boundary + "\r\n"
+                + "Content-Type: " + contentType + "\r\n\r\n";
+        String tail = "\r\n--" + boundary + "--\r\n";
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream(head.length() + fileBytes.length + tail.length());
+        out.writeBytes(head.getBytes(StandardCharsets.UTF_8));
+        out.writeBytes(fileBytes);
+        out.writeBytes(tail.getBytes(StandardCharsets.UTF_8));
+        return out.toByteArray();
+    }
+
+    private String escapeJson(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     private byte[] readAllBytes(Path filePath) {

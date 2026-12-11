@@ -11,24 +11,23 @@ import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
 /**
- * Cliente REST para upload de arquivos binarios no Firebase Storage JSON API.
+ * Cliente REST server-side para upload no bucket via Google Cloud Storage JSON API.
  */
 @RegisterRestClient(configKey = "firebase-storage")
 public interface FirebaseStorageRestClient {
 
     @POST
-    @Path("/v0/b/{bucket}/o")
-    @Consumes(MediaType.APPLICATION_OCTET_STREAM)
+    @Path("/upload/storage/v1/b/{bucket}/o")
+    @Consumes("multipart/related")
     @Produces(MediaType.APPLICATION_JSON)
-    FirebaseUploadResponse uploadObject(
+    GcsUploadResponse uploadMultipart(
             @PathParam("bucket") String bucket,
             @QueryParam("uploadType") String uploadType,
-            @QueryParam("name") String objectName,
             @HeaderParam("Authorization") String authorization,
-            @HeaderParam("Content-Type") String fileContentType,
+            @HeaderParam("Content-Type") String multipartContentType,
             byte[] payload
     );
 
-    record FirebaseUploadResponse(String name, String bucket, String downloadTokens) {
+    record GcsUploadResponse(String name, String bucket) {
     }
 }
