@@ -15,6 +15,10 @@ import dev.portfolio.api.modules.profile.ProfileMapper;
 import dev.portfolio.api.modules.profile.SocialNetwork;
 import dev.portfolio.api.modules.profile.dto.ProfileSocialLinkDto;
 import dev.portfolio.api.modules.profile.dto.ProfileStackItemDto;
+import dev.portfolio.api.modules.profile.dto.UpdateProfileBasicRequest;
+import dev.portfolio.api.modules.profile.dto.UpdateProfileChannelsRequest;
+import dev.portfolio.api.modules.profile.dto.UpdateProfileMediaRequest;
+import dev.portfolio.api.modules.profile.dto.UpdateProfileStacksRequest;
 import dev.portfolio.api.modules.profile.dto.UpsertProfileRequest;
 import dev.portfolio.api.modules.project.Project;
 import dev.portfolio.api.modules.project.ProjectMapper;
@@ -66,6 +70,23 @@ class MappersUnitTest {
                 null, null, null, null, null, "blob:http://localhost/123", null, List.of(), List.of()
         );
         assertThrows(BusinessRuleException.class, () -> mapper.applyRequest(entity, badRequest, List.of()));
+
+        mapper.applyBasic(entity, new UpdateProfileBasicRequest(
+                "Rodrigo", "Tech Lead", "Novo pitch", "Nova bio", "RS", AvailabilityStatus.FREELANCE
+        ));
+        var partialLinks = mapper.buildSocialLinks(entity, List.of(
+                new ProfileSocialLinkDto(SocialNetwork.LINKEDIN, null, "rodrigo", null, 0)
+        ));
+        mapper.applyChannels(entity, new UpdateProfileChannelsRequest("CONTATO@DEV.COM", List.of()), partialLinks);
+        mapper.applyMedia(entity, new UpdateProfileMediaRequest("/public/media/a.png", "/public/media/c.pdf"));
+        mapper.applyStacks(entity, new UpdateProfileStacksRequest(List.of()));
+
+        var partialResponse = mapper.toResponse(entity, partialLinks);
+        assertEquals("Rodrigo", partialResponse.fullName());
+        assertEquals("contato@dev.com", partialResponse.contactEmail());
+        assertEquals("https://linkedin.com/in/rodrigo", partialResponse.linkedinUrl());
+        assertEquals("/public/media/a.png", partialResponse.avatarUrl());
+        assertEquals(0, partialResponse.stacks().size());
     }
 
     @Test

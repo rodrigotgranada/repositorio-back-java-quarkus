@@ -2,6 +2,10 @@ package dev.portfolio.api.modules.profile;
 
 import dev.portfolio.api.common.exception.NotFoundException;
 import dev.portfolio.api.modules.profile.dto.ProfileResponse;
+import dev.portfolio.api.modules.profile.dto.UpdateProfileBasicRequest;
+import dev.portfolio.api.modules.profile.dto.UpdateProfileChannelsRequest;
+import dev.portfolio.api.modules.profile.dto.UpdateProfileMediaRequest;
+import dev.portfolio.api.modules.profile.dto.UpdateProfileStacksRequest;
 import dev.portfolio.api.modules.profile.dto.UpsertProfileRequest;
 import io.quarkus.cache.CacheInvalidateAll;
 import io.quarkus.cache.CacheResult;
@@ -38,19 +42,62 @@ public class ProfileService {
     @Transactional
     @CacheInvalidateAll(cacheName = "public-profile")
     public ProfileResponse upsertProfile(UpsertProfileRequest request) {
-        DeveloperProfile profile = repository.findCurrentWithStacks()
-                .orElseGet(DeveloperProfile::createEmpty);
-
-        List<ProfileSocialLink> newLinks = mapper.buildSocialLinks(profile, request);
+        DeveloperProfile profile = findOrCreateProfile();
+        List<ProfileSocialLink> newLinks = mapper.buildSocialLinks(profile, request.socialLinks());
         mapper.applyRequest(profile, request, newLinks);
         repository.persist(profile);
+        replaceSocialLinks(profile, newLinks);
+        return mapper.toResponse(profile, newLinks);
+    }
 
+    @Transactional
+    @CacheInvalidateAll(cacheName = "public-profile")
+    public ProfileResponse updateBasicInfo(UpdateProfileBasicRequest request) {
+        DeveloperProfile profile = findOrCreateProfile();
+        mapper.applyBasic(profile, request);
+        repository.persist(profile);
+        return mapper.toResponse(profile, socialLinkRepository.findByProfileIdOrdered(profile.getId()));
+    }
+
+    @Transactional
+    @CacheInvalidateAll(cacheName = "public-profile")
+    public ProfileResponse updateChannels(UpdateProfileChannelsRequest request) {
+        DeveloperProfile profile = findOrCreateProfile();
+        List<ProfileSocialLink> newLinks = mapper.buildSocialLinks(profile, request.socialLinks());
+        mapper.applyChannels(profile, request, newLinks);
+        repository.persist(profile);
+        replaceSocialLinks(profile, newLinks);
+        return mapper.toResponse(profile, newLinks);
+    }
+
+    @Transactional
+    @CacheInvalidateAll(cacheName = "public-profile")
+    public ProfileResponse updateMedia(UpdateProfileMediaRequest request) {
+        DeveloperProfile profile = findOrCreateProfile();
+        mapper.applyMedia(profile, request);
+        repository.persist(profile);
+        return mapper.toResponse(profile, socialLinkRepository.findByProfileIdOrdered(profile.getId()));
+    }
+
+    @Transactional
+    @CacheInvalidateAll(cacheName = "public-profile")
+    public ProfileResponse updateStacks(UpdateProfileStacksRequest request) {
+        DeveloperProfile profile = findOrCreateProfile();
+        mapper.applyStacks(profile, request);
+        repository.persist(profile);
+        return mapper.toResponse(profile, socialLinkRepository.findByProfileIdOrdered(profile.getId()));
+    }
+
+    private DeveloperProfile findOrCreateProfile() {
+        return repository.findCurrentWithStacks()
+                .orElseGet(DeveloperProfile::createEmpty);
+    }
+
+    private void replaceSocialLinks(DeveloperProfile profile, List<ProfileSocialLink> newLinks) {
         socialLinkRepository.deleteByProfileId(profile.getId());
         for (ProfileSocialLink link : newLinks) {
             socialLinkRepository.persist(link);
         }
-
-        return mapper.toResponse(profile, newLinks);
     }
 
     private ProfileResponse getProfile() {

@@ -86,7 +86,50 @@ public class DeveloperProfile {
     public static DeveloperProfile createEmpty() {
         DeveloperProfile profile = new DeveloperProfile();
         profile.id = UUID.randomUUID();
+        profile.fullName = "";
+        profile.headline = "";
+        profile.pitch = "";
+        profile.bio = "";
+        profile.availabilityStatus = AvailabilityStatus.OPEN_TO_WORK;
+        profile.contactEmail = "";
         return profile;
+    }
+
+    public void updateBasicInfo(
+            String fullName,
+            String headline,
+            String pitch,
+            String bio,
+            String location,
+            AvailabilityStatus availabilityStatus
+    ) {
+        this.fullName = fullName;
+        this.headline = headline;
+        this.pitch = pitch;
+        this.bio = bio;
+        this.location = location;
+        this.availabilityStatus = availabilityStatus;
+    }
+
+    public void updateChannels(
+            String contactEmail,
+            String githubUrl,
+            String linkedinUrl,
+            String whatsappUrl,
+            String instagramUrl,
+            String twitterUrl
+    ) {
+        this.contactEmail = contactEmail;
+        this.githubUrl = githubUrl;
+        this.linkedinUrl = linkedinUrl;
+        this.whatsappUrl = whatsappUrl;
+        this.instagramUrl = instagramUrl;
+        this.twitterUrl = twitterUrl;
+    }
+
+    public void updateMedia(String avatarUrl, String resumePdfUrl) {
+        this.avatarUrl = avatarUrl;
+        this.resumePdfUrl = resumePdfUrl;
     }
 
     public void updateDetails(

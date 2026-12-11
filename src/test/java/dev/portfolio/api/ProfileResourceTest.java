@@ -135,4 +135,82 @@ class ProfileResourceTest {
                 .statusCode(422)
                 .body("title", equalTo("Business Rule Violation"));
     }
+
+    @Test
+    void shouldUpdateProfileSectionsIndependentlyViaPatchEndpoints() {
+        String token = TestAuthHelper.loginAsAdmin();
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .contentType("application/json")
+                .body("""
+                        {
+                          "contactEmail": "apenas-email@portfolio.dev",
+                          "socialLinks": [
+                            { "network": "GITHUB", "handle": "granada-dev", "displayOrder": 0 }
+                          ]
+                        }
+                        """)
+                .when()
+                .patch("/admin/profile/channels")
+                .then()
+                .statusCode(200)
+                .body("contactEmail", equalTo("apenas-email@portfolio.dev"))
+                .body("githubUrl", equalTo("https://github.com/granada-dev"))
+                .body("socialLinks", hasSize(1));
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .contentType("application/json")
+                .body("""
+                        {
+                          "fullName": "Rodrigo Granada",
+                          "headline": "Arquiteto Java & Next.js",
+                          "pitch": "Pitch atualizado",
+                          "bio": "Bio atualizada",
+                          "location": "Pelotas, RS",
+                          "availabilityStatus": "EMPLOYED_OPEN"
+                        }
+                        """)
+                .when()
+                .patch("/admin/profile/basic")
+                .then()
+                .statusCode(200)
+                .body("fullName", equalTo("Rodrigo Granada"))
+                .body("contactEmail", equalTo("apenas-email@portfolio.dev"))
+                .body("socialLinks", hasSize(1));
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .contentType("application/json")
+                .body("""
+                        {
+                          "avatarUrl": "/public/media/new-avatar.png",
+                          "resumePdfUrl": "/public/media/new-cv.pdf"
+                        }
+                        """)
+                .when()
+                .patch("/admin/profile/media")
+                .then()
+                .statusCode(200)
+                .body("avatarUrl", equalTo("/public/media/new-avatar.png"))
+                .body("resumePdfUrl", equalTo("/public/media/new-cv.pdf"));
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .contentType("application/json")
+                .body("""
+                        {
+                          "stacks": [
+                            { "category": "Backend", "name": "Quarkus 3", "displayOrder": 0 }
+                          ]
+                        }
+                        """)
+                .when()
+                .patch("/admin/profile/stacks")
+                .then()
+                .statusCode(200)
+                .body("stacks", hasSize(1))
+                .body("contactEmail", equalTo("apenas-email@portfolio.dev"));
+    }
 }
