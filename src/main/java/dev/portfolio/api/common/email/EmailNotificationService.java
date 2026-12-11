@@ -1,8 +1,11 @@
 package dev.portfolio.api.common.email;
 
+import dev.portfolio.api.common.config.ContactDestinationFallbackProvider;
+import dev.portfolio.api.common.config.DestinationEmailResolver;
 import dev.portfolio.api.common.config.RuntimeSettings;
 import dev.portfolio.api.common.config.RuntimeSettingsProvider;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.WebApplicationException;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -30,6 +33,9 @@ public class EmailNotificationService {
     @Inject
     RuntimeSettingsProvider settingsProvider;
 
+    @Inject
+    Instance<ContactDestinationFallbackProvider> destinationFallbackProvider;
+
     @ConfigProperty(name = "portfolio.email.resend.api-key")
     Optional<String> resendApiKey;
 
@@ -44,7 +50,7 @@ public class EmailNotificationService {
         }
 
         String apiKey = resendApiKey.filter(s -> !s.isBlank()).orElse("");
-        String to = settings.emailTo() != null ? settings.emailTo().trim() : "";
+        String to = DestinationEmailResolver.resolve(settings, destinationFallbackProvider);
         if (apiKey.isBlank() || to.isBlank()) {
             LOG.warnf("Resend API key or destination email not configured; skipping contactId=%s", payload.contactId());
             return EmailDeliveryStatus.SKIPPED;
@@ -58,8 +64,8 @@ public class EmailNotificationService {
                 payload.senderEmail()
         );
         ResendRestClient.ResendEmailResponse response = resendClient.sendEmail("Bearer " + apiKey, request);
-        LOG.infof("Contact email delivered via Resend id=%s contactId=%s",
-                response != null ? response.id() : "unknown", payload.contactId());
+        LOG.infof("Contact email delivered via Resend id=%s contactId=%s to=%s",
+                response != null ? response.id() : "unknown", payload.contactId(), to);
         return EmailDeliveryStatus.SENT;
     }
 
@@ -77,7 +83,7 @@ public class EmailNotificationService {
         if (apiKey.isBlank()) {
             return new TestEmailResult(EmailDeliveryStatus.SKIPPED, "RESEND_API_KEY is not configured.");
         }
-        String to = settings.emailTo() != null ? settings.emailTo().trim() : "";
+        String to = DestinationEmailResolver.resolve(settings, destinationFallbackProvider);
         if (to.isBlank()) {
             return new TestEmailResult(EmailDeliveryStatus.SKIPPED, "Destination email (emailTo) is empty.");
         }

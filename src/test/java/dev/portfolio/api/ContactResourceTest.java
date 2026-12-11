@@ -170,4 +170,82 @@ class ContactResourceTest {
                 .statusCode(200)
                 .body("status", equalTo("SENT"));
     }
+
+    @Test
+    void shouldFallbackToProfileContactEmailWhenSettingsEmailToIsBlank() {
+        String token = TestAuthHelper.loginAsAdmin();
+
+        try {
+            given()
+                    .header("Authorization", "Bearer " + token)
+                    .contentType("application/json")
+                    .body("""
+                            {
+                              "contactEmail": "fallback-perfil@portfolio.dev",
+                              "socialLinks": []
+                            }
+                            """)
+                    .when()
+                    .patch("/admin/profile/channels")
+                    .then()
+                    .statusCode(200);
+
+            given()
+                    .header("Authorization", "Bearer " + token)
+                    .contentType("application/json")
+                    .body("""
+                            {
+                              "emailEnabled": true,
+                              "emailFrom": "Portfolio <onboarding@resend.dev>",
+                              "emailTo": "",
+                              "storageProvider": "local",
+                              "firebaseBucket": null,
+                              "firebaseFolder": "portfolio",
+                              "storagePublicBaseUrl": "/public/media",
+                              "projectsEnabled": true,
+                              "aboutEnabled": true,
+                              "experiencesEnabled": true,
+                              "contactEnabled": true,
+                              "adminLinkEnabled": true
+                            }
+                            """)
+                    .when()
+                    .put("/admin/settings")
+                    .then()
+                    .statusCode(200);
+
+            given()
+                    .header("Authorization", "Bearer " + token)
+                    .contentType("application/json")
+                    .when()
+                    .post("/admin/settings/test-email")
+                    .then()
+                    .statusCode(200)
+                    .body("status", equalTo("SENT"));
+        } finally {
+            given()
+                    .header("Authorization", "Bearer " + token)
+                    .contentType("application/json")
+                    .body("""
+                            {
+                              "emailEnabled": true,
+                              "emailFrom": "Portfolio <onboarding@resend.dev>",
+                              "emailTo": "owner@portfolio.test",
+                              "storageProvider": "local",
+                              "firebaseBucket": null,
+                              "firebaseFolder": "portfolio",
+                              "storagePublicBaseUrl": "/public/media",
+                              "projectsEnabled": true,
+                              "aboutEnabled": true,
+                              "experiencesEnabled": true,
+                              "contactEnabled": true,
+                              "adminLinkEnabled": true
+                            }
+                            """)
+                    .when()
+                    .put("/admin/settings")
+                    .then()
+                    .statusCode(200);
+        }
+    }
 }

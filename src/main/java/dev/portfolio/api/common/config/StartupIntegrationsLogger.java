@@ -5,6 +5,7 @@ import io.quarkus.runtime.StartupEvent;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
@@ -31,6 +32,9 @@ public class StartupIntegrationsLogger {
 
     @Inject
     FirebaseAccessTokenProvider firebaseTokenProvider;
+
+    @Inject
+    Instance<ContactDestinationFallbackProvider> destinationFallbackProvider;
 
     @ConfigProperty(name = "portfolio.email.resend.api-key")
     Optional<String> resendApiKey;
@@ -72,7 +76,10 @@ public class StartupIntegrationsLogger {
         if (!hasKey) {
             return "ALERTA (RESEND_API_KEY ausente)";
         }
-        String to = settings.emailTo() != null ? settings.emailTo() : "nao-definido";
+        String to = DestinationEmailResolver.resolve(settings, destinationFallbackProvider);
+        if (to.isBlank()) {
+            return "ALERTA (destino de e-mail nao configurado)";
+        }
         return "CONECTADO (destino=" + to + ")";
     }
 

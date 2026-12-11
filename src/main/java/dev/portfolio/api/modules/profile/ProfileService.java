@@ -1,6 +1,8 @@
 package dev.portfolio.api.modules.profile;
 
+import dev.portfolio.api.common.config.ContactDestinationFallbackProvider;
 import dev.portfolio.api.common.exception.NotFoundException;
+import dev.portfolio.api.common.util.TextSanitizer;
 import dev.portfolio.api.modules.profile.dto.ProfileResponse;
 import dev.portfolio.api.modules.profile.dto.UpdateProfileBasicRequest;
 import dev.portfolio.api.modules.profile.dto.UpdateProfileChannelsRequest;
@@ -14,12 +16,13 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Regras de negocio e cache do perfil profissional.
  */
 @ApplicationScoped
-public class ProfileService {
+public class ProfileService implements ContactDestinationFallbackProvider {
 
     @Inject
     ProfileRepository repository;
@@ -29,6 +32,13 @@ public class ProfileService {
 
     @Inject
     ProfileMapper mapper;
+
+    @Override
+    public Optional<String> findProfileContactEmail() {
+        return repository.findCurrentWithStacks()
+                .map(DeveloperProfile::getContactEmail)
+                .map(TextSanitizer::trimToNull);
+    }
 
     @CacheResult(cacheName = "public-profile")
     public ProfileResponse getPublicProfile() {
