@@ -1,5 +1,6 @@
 package dev.portfolio.api.modules.settings;
 
+import dev.portfolio.api.common.email.TestEmailResult;
 import dev.portfolio.api.modules.settings.dto.AppSettingsResponse;
 import dev.portfolio.api.modules.settings.dto.UpdateAppSettingsRequest;
 import jakarta.annotation.security.RolesAllowed;
@@ -7,6 +8,7 @@ import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -39,5 +41,12 @@ public class AdminSettingsResource {
     @Operation(summary = "Atualiza configuracoes operacionais sem reiniciar a aplicacao")
     public AppSettingsResponse updateSettings(@Valid UpdateAppSettingsRequest request) {
         return settingsService.updateSettings(request);
+    }
+
+    @POST
+    @Path("/test-email")
+    @Operation(summary = "Dispara um e-mail de teste via Resend com as configuracoes atuais")
+    public TestEmailResult testEmail() {
+        return settingsService.testEmailDelivery();
     }
 }

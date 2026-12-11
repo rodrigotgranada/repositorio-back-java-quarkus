@@ -150,4 +150,24 @@ class ContactResourceTest {
                 .statusCode(200)
                 .body("items.senderEmail", not(hasItem("bot@spam.xyz")));
     }
+
+    @Test
+    void shouldSendAdminTestEmailUsingCurrentSettings() {
+        given()
+                .contentType("application/json")
+                .when()
+                .post("/admin/settings/test-email")
+                .then()
+                .statusCode(401);
+
+        String token = TestAuthHelper.loginAsAdmin();
+        given()
+                .header("Authorization", "Bearer " + token)
+                .contentType("application/json")
+                .when()
+                .post("/admin/settings/test-email")
+                .then()
+                .statusCode(200)
+                .body("status", equalTo("SENT"));
+    }
 }

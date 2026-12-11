@@ -2,6 +2,8 @@ package dev.portfolio.api.modules.settings;
 
 import dev.portfolio.api.common.config.RuntimeSettings;
 import dev.portfolio.api.common.config.RuntimeSettingsProvider;
+import dev.portfolio.api.common.email.EmailNotificationService;
+import dev.portfolio.api.common.email.TestEmailResult;
 import dev.portfolio.api.common.exception.NotFoundException;
 import dev.portfolio.api.modules.settings.dto.AppSettingsResponse;
 import dev.portfolio.api.modules.settings.dto.PublicSiteConfigResponse;
@@ -23,6 +25,9 @@ public class AppSettingsService implements RuntimeSettingsProvider {
 
     @Inject
     AppSettingsMapper mapper;
+
+    @Inject
+    EmailNotificationService emailNotificationService;
 
     @CacheResult(cacheName = "app-settings")
     public AppSettingsResponse getSettings() {
@@ -52,5 +57,9 @@ public class AppSettingsService implements RuntimeSettingsProvider {
                 .orElseThrow(() -> new NotFoundException("Application settings not initialized."));
         mapper.applyRequest(entity, request);
         return mapper.toResponse(entity);
+    }
+
+    public TestEmailResult testEmailDelivery() {
+        return emailNotificationService.sendTestEmail();
     }
 }

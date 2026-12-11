@@ -4,6 +4,7 @@ import dev.portfolio.api.common.config.RuntimeSettings;
 import dev.portfolio.api.common.config.RuntimeSettingsProvider;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.WebApplicationException;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.faulttolerance.Fallback;
 import org.eclipse.microprofile.faulttolerance.Retry;
@@ -65,6 +66,41 @@ public class EmailNotificationService {
     EmailDeliveryStatus onEmailFallback(ContactEmailPayload payload, Throwable cause) {
         LOG.warnf(cause, "Resend email fallback triggered for contactId=%s", payload.contactId());
         return EmailDeliveryStatus.FAILED;
+    }
+
+    public TestEmailResult sendTestEmail() {
+        RuntimeSettings settings = settingsProvider.current();
+        if (!settings.emailEnabled()) {
+            return new TestEmailResult(EmailDeliveryStatus.SKIPPED, "Email delivery is disabled in settings.");
+        }
+        String apiKey = resendApiKey.filter(s -> !s.isBlank()).orElse("");
+        if (apiKey.isBlank()) {
+            return new TestEmailResult(EmailDeliveryStatus.SKIPPED, "RESEND_API_KEY is not configured.");
+        }
+        String to = settings.emailTo() != null ? settings.emailTo().trim() : "";
+        if (to.isBlank()) {
+            return new TestEmailResult(EmailDeliveryStatus.SKIPPED, "Destination email (emailTo) is empty.");
+        }
+
+        try {
+            ResendRestClient.ResendEmailRequest request = new ResendRestClient.ResendEmailRequest(
+                    settings.emailFrom(),
+                    List.of(to),
+                    "[Portfolio] Teste de notificacao por e-mail",
+                    "<p>Integracao com Resend ativa e respondendo corretamente.</p>",
+                    to
+            );
+            ResendRestClient.ResendEmailResponse response = resendClient.sendEmail("Bearer " + apiKey, request);
+            String emailId = response != null && response.id() != null ? response.id() : "ok";
+            return new TestEmailResult(EmailDeliveryStatus.SENT, "Test email delivered to " + to + " (id=" + emailId + ").");
+        } catch (WebApplicationException ex) {
+            int code = ex.getResponse() != null ? ex.getResponse().getStatus() : 502;
+            LOG.warnf(ex, "Resend returned HTTP %d on test email", code);
+            return new TestEmailResult(EmailDeliveryStatus.FAILED, "Resend rejected request with HTTP " + code + ".");
+        } catch (Exception ex) {
+            LOG.warnf(ex, "Unexpected failure sending Resend test email");
+            return new TestEmailResult(EmailDeliveryStatus.FAILED, "Failed to reach Resend API.");
+        }
     }
 
     private String buildHtmlBody(ContactEmailPayload payload) {
