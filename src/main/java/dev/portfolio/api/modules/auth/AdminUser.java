@@ -69,6 +69,10 @@ public class AdminUser {
         this.updatedAt = Instant.now();
     }
 
+    public void changePasswordHash(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+    }
+
     public UUID getId() {
         return id;
     }

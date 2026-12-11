@@ -204,4 +204,65 @@ class AuthResourceTest {
                 .then()
                 .statusCode(403);
     }
+
+    @Test
+    void shouldAllowGoogleAdminToDefineFallbackPasswordAndLoginWithPassword() throws Exception {
+        when(googlePublicKeyProvider.loadPublicKeys()).thenReturn(Map.of("kid-google-1", googleKeyPair.getPublic()));
+        long now = Instant.now().getEpochSecond();
+
+        String googleToken = FirebaseIdTokenVerifierTest.signToken(
+                "kid-google-1",
+                FIREBASE_TEST_PROJECT,
+                "https://securetoken.google.com/" + FIREBASE_TEST_PROJECT,
+                "google-uid-reset",
+                "rtgranada@gmail.com",
+                true,
+                now - 10,
+                now + 300,
+                googleKeyPair.getPrivate()
+        );
+
+        String adminJwt = given()
+                .contentType("application/json")
+                .body("{\"idToken\": \"%s\"}".formatted(googleToken))
+                .when()
+                .post("/auth/google")
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("accessToken");
+
+        given()
+                .header("Authorization", "Bearer " + adminJwt)
+                .contentType("application/json")
+                .body("{\"newPassword\": \"123\"}")
+                .when()
+                .put("/admin/account/password")
+                .then()
+                .statusCode(400);
+
+        given()
+                .header("Authorization", "Bearer " + adminJwt)
+                .contentType("application/json")
+                .body("{\"newPassword\": \"NovaSenhaSegura@2026\"}")
+                .when()
+                .put("/admin/account/password")
+                .then()
+                .statusCode(204);
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {
+                          "email": "rtgranada@gmail.com",
+                          "password": "NovaSenhaSegura@2026"
+                        }
+                        """)
+                .when()
+                .post("/auth/login")
+                .then()
+                .statusCode(200)
+                .body("accessToken", notNullValue())
+                .body("user.email", equalTo("rtgranada@gmail.com"));
+    }
 }

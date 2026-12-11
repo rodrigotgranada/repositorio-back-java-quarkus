@@ -8,9 +8,11 @@ import dev.portfolio.api.modules.auth.dto.AdminProfileDto;
 import dev.portfolio.api.modules.auth.dto.GoogleLoginRequest;
 import dev.portfolio.api.modules.auth.dto.LoginRequest;
 import dev.portfolio.api.modules.auth.dto.LoginResponse;
+import dev.portfolio.api.modules.auth.dto.UpdateAdminPasswordRequest;
 import io.quarkus.security.ForbiddenException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.util.Arrays;
@@ -80,6 +82,13 @@ public class AuthService {
         AdminUser user = repository.findByEmail(email)
                 .orElseThrow(() -> new UnauthorizedException("Authenticated admin account not found."));
         return toProfileDto(user);
+    }
+
+    @Transactional
+    public void updatePassword(String email, UpdateAdminPasswordRequest request) {
+        AdminUser user = repository.findByEmail(email)
+                .orElseThrow(() -> new UnauthorizedException("Authenticated admin account not found."));
+        user.changePasswordHash(passwordHasher.hash(request.newPassword()));
     }
 
     private LoginResponse issueLoginResponse(AdminProfileDto profile) {
