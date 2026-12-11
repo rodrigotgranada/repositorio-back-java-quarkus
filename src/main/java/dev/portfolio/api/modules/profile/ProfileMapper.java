@@ -2,21 +2,34 @@ package dev.portfolio.api.modules.profile;
 
 import dev.portfolio.api.common.util.TextSanitizer;
 import dev.portfolio.api.modules.profile.dto.ProfileResponse;
+import dev.portfolio.api.modules.profile.dto.ProfileSocialLinkDto;
 import dev.portfolio.api.modules.profile.dto.ProfileStackItemDto;
 import dev.portfolio.api.modules.profile.dto.UpsertProfileRequest;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
- * Mapper dedicado entre {@link DeveloperProfile} e DTOs de resposta/entrada.
+ * Mapper dedicado entre {@link DeveloperProfile}, {@link ProfileSocialLink} e DTOs.
  */
 @ApplicationScoped
 public class ProfileMapper {
 
-    public ProfileResponse toResponse(DeveloperProfile entity) {
+    public ProfileResponse toResponse(DeveloperProfile entity, List<ProfileSocialLink> socialLinks) {
         List<ProfileStackItemDto> stackDtos = entity.getStacks().stream()
                 .map(item -> new ProfileStackItemDto(item.getCategory(), item.getName(), item.getDisplayOrder()))
+                .toList();
+
+        List<ProfileSocialLinkDto> socialDtos = socialLinks.stream()
+                .map(link -> new ProfileSocialLinkDto(
+                        link.getNetwork(),
+                        link.getNetwork().getLabel(),
+                        link.getHandle(),
+                        link.getUrl(),
+                        link.getDisplayOrder()
+                ))
                 .toList();
 
         return new ProfileResponse(
@@ -36,11 +49,25 @@ public class ProfileMapper {
                 entity.getAvatarUrl(),
                 entity.getResumePdfUrl(),
                 stackDtos,
+                socialDtos,
                 entity.getUpdatedAt()
         );
     }
 
-    public void applyRequest(DeveloperProfile entity, UpsertProfileRequest request) {
+    public List<ProfileSocialLink> buildSocialLinks(DeveloperProfile entity, UpsertProfileRequest request) {
+        if (request.socialLinks() == null) {
+            return List.of();
+        }
+        return request.socialLinks().stream()
+                .map(dto -> ProfileSocialLink.create(entity, dto.network(), dto.handle(), dto.displayOrder()))
+                .toList();
+    }
+
+    public void applyRequest(
+            DeveloperProfile entity,
+            UpsertProfileRequest request,
+            List<ProfileSocialLink> resolvedSocialLinks
+    ) {
         entity.updateDetails(
                 request.fullName().trim(),
                 request.headline().trim(),
@@ -51,12 +78,19 @@ public class ProfileMapper {
                 TextSanitizer.normalizeEmail(request.contactEmail())
         );
 
+        Map<SocialNetwork, String> urlByNetwork = resolvedSocialLinks.stream()
+                .collect(Collectors.toMap(
+                        ProfileSocialLink::getNetwork,
+                        ProfileSocialLink::getUrl,
+                        (first, second) -> first
+                ));
+
         entity.updateLinksAndMedia(
-                TextSanitizer.trimToNull(request.githubUrl()),
-                TextSanitizer.trimToNull(request.linkedinUrl()),
-                TextSanitizer.trimToNull(request.whatsappUrl()),
-                TextSanitizer.trimToNull(request.instagramUrl()),
-                TextSanitizer.trimToNull(request.twitterUrl()),
+                urlByNetwork.getOrDefault(SocialNetwork.GITHUB, TextSanitizer.trimToNull(request.githubUrl())),
+                urlByNetwork.getOrDefault(SocialNetwork.LINKEDIN, TextSanitizer.trimToNull(request.linkedinUrl())),
+                urlByNetwork.getOrDefault(SocialNetwork.WHATSAPP, TextSanitizer.trimToNull(request.whatsappUrl())),
+                urlByNetwork.getOrDefault(SocialNetwork.INSTAGRAM, TextSanitizer.trimToNull(request.instagramUrl())),
+                urlByNetwork.getOrDefault(SocialNetwork.TWITTER, TextSanitizer.trimToNull(request.twitterUrl())),
                 TextSanitizer.sanitizeMediaUrl(request.avatarUrl(), "avatarUrl"),
                 TextSanitizer.sanitizeMediaUrl(request.resumePdfUrl(), "resumePdfUrl")
         );

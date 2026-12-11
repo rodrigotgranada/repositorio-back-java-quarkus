@@ -48,6 +48,11 @@ class ProfileResourceTest {
                           "stacks": [
                             { "category": "Backend", "name": "Java 21", "displayOrder": 0 },
                             { "category": "Backend", "name": "Quarkus 3", "displayOrder": 1 }
+                          ],
+                          "socialLinks": [
+                            { "network": "GITHUB", "handle": "rafael", "displayOrder": 0 },
+                            { "network": "INSTAGRAM", "handle": "@rafael", "displayOrder": 1 },
+                            { "network": "TWITTER", "handle": "rafael", "displayOrder": 2 }
                           ]
                         }
                         """)
@@ -57,6 +62,7 @@ class ProfileResourceTest {
                 .statusCode(200)
                 .body("id", notNullValue())
                 .body("headline", equalTo("Backend Java & Next.js Engineer"))
+                .body("socialLinks", hasSize(3))
                 .body("stacks", hasSize(2));
 
         given()
@@ -67,6 +73,8 @@ class ProfileResourceTest {
                 .body("fullName", equalTo("Rafael Tavares"))
                 .body("instagramUrl", equalTo("https://instagram.com/rafael"))
                 .body("twitterUrl", equalTo("https://x.com/rafael"))
+                .body("socialLinks[0].url", equalTo("https://github.com/rafael"))
+                .body("socialLinks[1].handle", equalTo("rafael"))
                 .body("stacks", hasSize(2));
 
         // Atualiza novamente para validar invalidação do cache publico

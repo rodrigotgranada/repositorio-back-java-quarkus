@@ -26,6 +26,7 @@ public record ProfileResponse(
         String avatarUrl,
         String resumePdfUrl,
         List<ProfileStackItemDto> stacks,
+        List<ProfileSocialLinkDto> socialLinks,
         Instant updatedAt
 ) {
 }

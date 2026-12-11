@@ -12,6 +12,8 @@ import dev.portfolio.api.modules.experience.dto.UpsertExperienceRequest;
 import dev.portfolio.api.modules.profile.AvailabilityStatus;
 import dev.portfolio.api.modules.profile.DeveloperProfile;
 import dev.portfolio.api.modules.profile.ProfileMapper;
+import dev.portfolio.api.modules.profile.SocialNetwork;
+import dev.portfolio.api.modules.profile.dto.ProfileSocialLinkDto;
 import dev.portfolio.api.modules.profile.dto.ProfileStackItemDto;
 import dev.portfolio.api.modules.profile.dto.UpsertProfileRequest;
 import dev.portfolio.api.modules.project.Project;
@@ -38,25 +40,32 @@ class MappersUnitTest {
         UpsertProfileRequest request = new UpsertProfileRequest(
                 "Rafael", "Java Engineer", "Pitch", "Bio", "Pelotas, RS",
                 AvailabilityStatus.OPEN_TO_WORK, "RAFAEL@DEV.COM",
-                "https://github.com/rafael", null, null,
-                "https://instagram.com/rafael", "https://x.com/rafael",
+                null, null, null, null, null,
                 "/public/media/avatar.png", "/public/media/cv.pdf",
-                List.of(new ProfileStackItemDto("Backend", "Quarkus", 0))
+                List.of(new ProfileStackItemDto("Backend", "Quarkus", 0)),
+                List.of(
+                        new ProfileSocialLinkDto(SocialNetwork.GITHUB, null, "rafael", null, 0),
+                        new ProfileSocialLinkDto(SocialNetwork.INSTAGRAM, null, "@rafael.dev", null, 1),
+                        new ProfileSocialLinkDto(SocialNetwork.WHATSAPP, null, "+55 (53) 99999-9999", null, 2)
+                )
         );
 
-        mapper.applyRequest(entity, request);
-        var response = mapper.toResponse(entity);
+        var links = mapper.buildSocialLinks(entity, request);
+        mapper.applyRequest(entity, request, links);
+        var response = mapper.toResponse(entity, links);
         assertEquals("rafael@dev.com", response.contactEmail());
-        assertEquals("https://instagram.com/rafael", response.instagramUrl());
-        assertEquals("https://x.com/rafael", response.twitterUrl());
+        assertEquals("https://github.com/rafael", response.githubUrl());
+        assertEquals("https://instagram.com/rafael.dev", response.instagramUrl());
+        assertEquals("https://wa.me/5553999999999", response.whatsappUrl());
+        assertEquals(3, response.socialLinks().size());
         assertEquals(1, response.stacks().size());
 
         UpsertProfileRequest badRequest = new UpsertProfileRequest(
                 "Rafael", "Java", "Pitch", "Bio", null,
                 AvailabilityStatus.OPEN_TO_WORK, "rafael@dev.com",
-                null, null, null, null, null, "blob:http://localhost/123", null, List.of()
+                null, null, null, null, null, "blob:http://localhost/123", null, List.of(), List.of()
         );
-        assertThrows(BusinessRuleException.class, () -> mapper.applyRequest(entity, badRequest));
+        assertThrows(BusinessRuleException.class, () -> mapper.applyRequest(entity, badRequest, List.of()));
     }
 
     @Test

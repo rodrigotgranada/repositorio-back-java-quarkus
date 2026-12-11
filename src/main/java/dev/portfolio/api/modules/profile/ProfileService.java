@@ -9,6 +9,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import java.util.List;
+
 /**
  * Regras de negocio e cache do perfil profissional.
  */
@@ -17,6 +19,9 @@ public class ProfileService {
 
     @Inject
     ProfileRepository repository;
+
+    @Inject
+    ProfileSocialLinkRepository socialLinkRepository;
 
     @Inject
     ProfileMapper mapper;
@@ -36,14 +41,22 @@ public class ProfileService {
         DeveloperProfile profile = repository.findCurrentWithStacks()
                 .orElseGet(DeveloperProfile::createEmpty);
 
-        mapper.applyRequest(profile, request);
+        List<ProfileSocialLink> newLinks = mapper.buildSocialLinks(profile, request);
+        mapper.applyRequest(profile, request, newLinks);
         repository.persist(profile);
-        return mapper.toResponse(profile);
+
+        socialLinkRepository.deleteByProfileId(profile.getId());
+        for (ProfileSocialLink link : newLinks) {
+            socialLinkRepository.persist(link);
+        }
+
+        return mapper.toResponse(profile, newLinks);
     }
 
     private ProfileResponse getProfile() {
         DeveloperProfile profile = repository.findCurrentWithStacks()
                 .orElseThrow(() -> new NotFoundException("Developer profile has not been configured yet."));
-        return mapper.toResponse(profile);
+        List<ProfileSocialLink> socialLinks = socialLinkRepository.findByProfileIdOrdered(profile.getId());
+        return mapper.toResponse(profile, socialLinks);
     }
 }
