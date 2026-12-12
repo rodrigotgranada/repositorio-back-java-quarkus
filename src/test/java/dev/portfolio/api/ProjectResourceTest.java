@@ -139,4 +139,86 @@ class ProjectResourceTest {
                 .then()
                 .statusCode(404);
     }
+
+    @Test
+    void shouldShiftConflictingOrdersAndSupportDragReorder() {
+        String token = TestAuthHelper.loginAsAdmin();
+
+        String firstId = given()
+                .header("Authorization", "Bearer " + token)
+                .contentType("application/json")
+                .body("""
+                        {
+                          "title": "Projeto Ordem Zero A",
+                          "summary": "Resumo A",
+                          "problemStatement": "Problema A",
+                          "architectureDecisions": "Arquitetura A",
+                          "tradeOffs": "Trade-offs A",
+                          "status": "IN_PRODUCTION",
+                          "featured": true,
+                          "published": true,
+                          "displayOrder": 0,
+                          "tags": [],
+                          "gallery": []
+                        }
+                        """)
+                .when()
+                .post("/admin/projects")
+                .then()
+                .statusCode(201)
+                .body("displayOrder", equalTo(0))
+                .extract()
+                .path("id");
+
+        String secondId = given()
+                .header("Authorization", "Bearer " + token)
+                .contentType("application/json")
+                .body("""
+                        {
+                          "title": "Projeto Ordem Zero B",
+                          "summary": "Resumo B",
+                          "problemStatement": "Problema B",
+                          "architectureDecisions": "Arquitetura B",
+                          "tradeOffs": "Trade-offs B",
+                          "status": "IN_PRODUCTION",
+                          "featured": true,
+                          "published": true,
+                          "displayOrder": 0,
+                          "tags": [],
+                          "gallery": []
+                        }
+                        """)
+                .when()
+                .post("/admin/projects")
+                .then()
+                .statusCode(201)
+                .body("displayOrder", equalTo(0))
+                .extract()
+                .path("id");
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .when()
+                .get("/admin/projects/" + firstId)
+                .then()
+                .statusCode(200)
+                .body("displayOrder", equalTo(1));
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .contentType("application/json")
+                .body("""
+                        {
+                          "orderedIds": ["%s", "%s"]
+                        }
+                        """.formatted(firstId, secondId))
+                .when()
+                .put("/admin/projects/reorder")
+                .then()
+                .statusCode(200)
+                .body("[0].id", equalTo(firstId))
+                .body("[0].displayOrder", equalTo(0))
+                .body("[1].id", equalTo(secondId))
+                .body("[1].displayOrder", equalTo(1));
+    }
 }

@@ -14,12 +14,12 @@ import java.util.UUID;
 public class ProjectRepository implements PanacheRepositoryBase<Project, UUID> {
 
     public List<Project> findPublishedOrdered() {
-        return find("deleted = false and published = true ORDER BY featured DESC, displayOrder ASC, createdAt DESC")
+        return find("deleted = false and published = true ORDER BY displayOrder ASC, createdAt DESC")
                 .list();
     }
 
     public List<Project> findAllActiveOrdered() {
-        return find("deleted = false ORDER BY featured DESC, displayOrder ASC, createdAt DESC")
+        return find("deleted = false ORDER BY displayOrder ASC, createdAt DESC")
                 .list();
     }
 

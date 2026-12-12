@@ -7,6 +7,7 @@ import dev.portfolio.api.common.util.SlugUtils;
 import dev.portfolio.api.common.util.TextSanitizer;
 import dev.portfolio.api.modules.project.dto.ProjectDetailResponse;
 import dev.portfolio.api.modules.project.dto.ProjectSummaryResponse;
+import dev.portfolio.api.modules.project.dto.ReorderProjectsRequest;
 import dev.portfolio.api.modules.project.dto.UpsertProjectRequest;
 import io.quarkus.cache.CacheInvalidateAll;
 import io.quarkus.cache.CacheResult;
@@ -14,6 +15,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -86,6 +89,7 @@ public class ProjectService {
         Project project = Project.createNew();
         mapper.applyRequest(project, request, slug);
         projectRepository.persist(project);
+        resequenceWithTarget(project, request.displayOrder());
         return mapper.toDetail(project, project.getTags(), project.getGallery());
     }
 
@@ -98,7 +102,30 @@ public class ProjectService {
 
         String slug = resolveAndValidateSlug(request, id);
         mapper.applyRequest(project, request, slug);
+        resequenceWithTarget(project, request.displayOrder());
         return mapper.toDetail(project, project.getTags(), project.getGallery());
+    }
+
+    @Transactional
+    @CacheInvalidateAll(cacheName = "public-projects")
+    @CacheInvalidateAll(cacheName = "public-case-study")
+    public List<ProjectSummaryResponse> reorder(ReorderProjectsRequest request) {
+        List<Project> active = projectRepository.findAllActiveOrdered();
+        Map<UUID, Project> byId = new LinkedHashMap<>();
+        for (Project item : active) {
+            byId.put(item.getId(), item);
+        }
+
+        List<Project> reordered = new ArrayList<>();
+        for (UUID id : request.orderedIds()) {
+            Project matched = byId.remove(id);
+            if (matched != null) {
+                reordered.add(matched);
+            }
+        }
+        reordered.addAll(byId.values());
+        assignContiguousOrders(reordered);
+        return mapSummariesWithoutNPlusOne(reordered);
     }
 
     @Transactional
@@ -108,6 +135,27 @@ public class ProjectService {
         Project project = projectRepository.findActiveById(id)
                 .orElseThrow(() -> new NotFoundException("Project not found."));
         project.markDeleted();
+        List<Project> remaining = projectRepository.findAllActiveOrdered().stream()
+                .filter(p -> !p.getId().equals(id))
+                .toList();
+        assignContiguousOrders(remaining);
+    }
+
+    private void resequenceWithTarget(Project targetProject, int desiredOrder) {
+        List<Project> others = projectRepository.findAllActiveOrdered().stream()
+                .filter(p -> !p.getId().equals(targetProject.getId()))
+                .toList();
+
+        List<Project> ordered = new ArrayList<>(others);
+        int clampedIndex = Math.max(0, Math.min(desiredOrder, ordered.size()));
+        ordered.add(clampedIndex, targetProject);
+        assignContiguousOrders(ordered);
+    }
+
+    private void assignContiguousOrders(List<Project> ordered) {
+        for (int idx = 0; idx < ordered.size(); idx++) {
+            ordered.get(idx).updateDisplayOrder(idx);
+        }
     }
 
     private String resolveAndValidateSlug(UpsertProjectRequest request, UUID currentId) {

@@ -127,6 +127,10 @@ public class Project {
         this.displayOrder = displayOrder;
     }
 
+    public void updateDisplayOrder(int displayOrder) {
+        this.displayOrder = displayOrder;
+    }
+
     public void updateLinksAndMedia(
             String coverImageUrl,
             String liveUrl,

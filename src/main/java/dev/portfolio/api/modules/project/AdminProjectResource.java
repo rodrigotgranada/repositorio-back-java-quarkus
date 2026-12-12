@@ -2,6 +2,7 @@ package dev.portfolio.api.modules.project;
 
 import dev.portfolio.api.modules.project.dto.ProjectDetailResponse;
 import dev.portfolio.api.modules.project.dto.ProjectSummaryResponse;
+import dev.portfolio.api.modules.project.dto.ReorderProjectsRequest;
 import dev.portfolio.api.modules.project.dto.UpsertProjectRequest;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -61,6 +62,13 @@ public class AdminProjectResource {
     @Operation(summary = "Atualiza projeto existente e invalida caches publicos")
     public ProjectDetailResponse update(@PathParam("id") UUID id, @Valid UpsertProjectRequest request) {
         return projectService.update(id, request);
+    }
+
+    @PUT
+    @Path("/reorder")
+    @Operation(summary = "Reordena todos os projetos ativos e invalida caches publicos")
+    public List<ProjectSummaryResponse> reorder(@Valid ReorderProjectsRequest request) {
+        return projectService.reorder(request);
     }
 
     @DELETE
