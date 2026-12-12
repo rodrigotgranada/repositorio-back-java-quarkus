@@ -84,6 +84,10 @@ public class AuthService {
         return toProfileDto(user);
     }
 
+    public LoginResponse refreshSession(String email) {
+        return issueLoginResponse(getAuthenticatedAdmin(email));
+    }
+
     @Transactional
     public void updatePassword(String email, UpdateAdminPasswordRequest request) {
         AdminUser user = repository.findByEmail(email)

@@ -1,12 +1,14 @@
 package dev.portfolio.api.modules.auth;
 
 import dev.portfolio.api.modules.auth.dto.AdminProfileDto;
+import dev.portfolio.api.modules.auth.dto.LoginResponse;
 import dev.portfolio.api.modules.auth.dto.UpdateAdminPasswordRequest;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -38,6 +40,13 @@ public class AdminAccountResource {
     @Operation(summary = "Retorna dados do administrador autenticado")
     public AdminProfileDto me() {
         return authService.getAuthenticatedAdmin(jwt.getName());
+    }
+
+    @POST
+    @Path("/account/refresh")
+    @Operation(summary = "Renova silenciosamente o JWT administrativo sem exigir novo login")
+    public LoginResponse refresh() {
+        return authService.refreshSession(jwt.getName());
     }
 
     @PUT

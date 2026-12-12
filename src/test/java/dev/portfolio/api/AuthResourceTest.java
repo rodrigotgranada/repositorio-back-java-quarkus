@@ -265,4 +265,24 @@ class AuthResourceTest {
                 .body("accessToken", notNullValue())
                 .body("user.email", equalTo("rtgranada@gmail.com"));
     }
+
+    @Test
+    void shouldRefreshAuthenticatedAdminSessionToken() {
+        given()
+                .when()
+                .post("/admin/account/refresh")
+                .then()
+                .statusCode(401);
+
+        String token = TestAuthHelper.loginAsAdmin();
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .when()
+                .post("/admin/account/refresh")
+                .then()
+                .statusCode(200)
+                .body("accessToken", notNullValue())
+                .body("user.role", equalTo("ADMIN"));
+    }
 }
